@@ -1,0 +1,14 @@
+test: "T0"
+description: "zero torque: delay (T1), noise"
+motor_id: 127
+rate_hz: 500
+args: {"kp": 0.0, "kd": 0.0, "tau": 0.0, "vmax": 0.0, "amp": 0.0, "velff": 0.0}
+limits: {"speed": 2, "torque": 0.5, "travel": 1, "temp": 60}
+bus_v_start: 20.24646759033203
+result: "completed"
+stop_confirmed: true
+samples: 2500
+bus_v_end: 20.281557083129883
+notes: "USB-PD_20V,fixed,unloaded"
+firmware: "unreadable"
+load: "none"

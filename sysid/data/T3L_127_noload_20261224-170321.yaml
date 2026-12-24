@@ -1,0 +1,16 @@
+test: "T3L"
+description: "low-speed friction, position ramps"
+motor_id: 127
+rate_hz: 500
+args: {"kp": 20, "kd": 0.5, "tau": 0.0, "vmax": 0.0, "amp": 0.0, "velff": 0.0}
+limits: {"speed": 4, "torque": 2.0, "travel": 2.5, "temp": 60}
+bus_v_start: 24.071189880371094
+result: "completed"
+stop_confirmed: true
+samples: 11999
+lost_replies: 0
+host_stalls_s_ms: [[8.658, 1.94]]
+bus_v_end: 24.071189880371094
+notes: "LiPo6S,fixed,unloaded"
+firmware: "unreadable"
+load: "none"

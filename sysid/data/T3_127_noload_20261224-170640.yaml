@@ -1,0 +1,16 @@
+test: "T3"
+description: "steady-speed friction"
+motor_id: 127
+rate_hz: 500
+args: {"kp": 0.0, "kd": 0.3, "tau": 0.0, "vmax": 15, "amp": 0.0, "velff": 0.0}
+limits: {"speed": 20, "torque": 2.5, "travel": null, "temp": 60}
+bus_v_start: 24.071189880371094
+result: "completed"
+stop_confirmed: true
+samples: 53999
+lost_replies: 1
+host_stalls_s_ms: [[29.894, 1.19]]
+bus_v_end: 24.071189880371094
+notes: "LiPo6S,fixed,unloaded"
+firmware: "unreadable"
+load: "none"

@@ -1,0 +1,16 @@
+test: "T4"
+description: "torque chirp, inertia"
+motor_id: 127
+rate_hz: 500
+args: {"kp": 2, "kd": 0.1, "tau": 0.6, "vmax": 0.0, "amp": 0.0, "velff": 0.0}
+limits: {"speed": 25, "torque": 2.5, "travel": 4, "temp": 60}
+bus_v_start: 24.071189880371094
+result: "completed"
+stop_confirmed: true
+samples: 14998
+lost_replies: 0
+host_stalls_s_ms: [[25.42, 2.39]]
+bus_v_end: 24.071189880371094
+notes: "LiPo6S,fixed,unloaded"
+firmware: "unreadable"
+load: "none"
