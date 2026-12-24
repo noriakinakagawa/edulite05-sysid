@@ -1,0 +1,16 @@
+test: "T4C"
+description: "coast-down, inertia from friction"
+motor_id: 127
+rate_hz: 500
+args: {"kp": 0.0, "kd": 0.3, "tau": 0.0, "vmax": 10, "amp": 0.0, "velff": 0.0}
+limits: {"speed": 15, "torque": 2.5, "travel": null, "temp": 60}
+bus_v_start: 24.036100387573242
+result: "completed"
+stop_confirmed: true
+samples: 21257
+lost_replies: 20
+host_stalls_s_ms: [[1.522, 1.16], [1.526, 1.16], [1.53, 1.15], [1.534, 1.16], [1.538, 1.18], [12.162, 1.23], [12.166, 1.22], [12.17, 1.23], [12.174, 1.22], [12.178, 1.28], [12.776, 2.55], [22.802, 1.22], [22.806, 1.2], [22.81, 1.2], [22.814, 1.21], [22.818, 1.2], [26.868, 1.12], [33.442, 1.21], [33.446, 1.2], [33.45, 1.2], [33.454, 1.21], [33.458, 1.2]]
+bus_v_end: 24.036100387573242
+notes: "LiPo6S,fixed,unloaded"
+firmware: "unreadable"
+load: "none"

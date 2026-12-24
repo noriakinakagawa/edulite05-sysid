@@ -45,6 +45,7 @@ def load(pattern):
     hold = np.searchsorted(k, g, side="right") - 1
     ok = ~np.isnan(D["fb_pos"])
     D["lost"] = int(len(g) - ok.sum())
+    D["ok"] = np.isin(g, k[ok])
     for n in list(D):
         if n.startswith("fb_"):
             D[n] = np.interp(g, k[ok], D[n][ok])
@@ -68,7 +69,7 @@ def sim(D, x, lim=6.0):
 
 def friction():
     pts = []
-    for pat in ("T3L_*.csv", "T3_*.csv"):
+    for pat in ("T3L_*_noload_*.csv", "T3_*_noload_*.csv"):
         D = load(pat)
         segs = [s for s in dict.fromkeys(D["seg"]) if s != "rest"]
         for s in segs:
@@ -126,7 +127,7 @@ if __name__ == "__main__":
         fv = {D["file"][:18]: round(pct(D["fb_vel"], sim(D, x)[1]), 1) for D in (A3, A6)}
         print("T4 fit", lab, "J=%.5f b=%.4f Fc=%.4f d=%.2fms" % (*x[:3], x[3] * 1e3), "se", se.round(6), "pos%", fits, "vel%", fv)
         out["T4_" + lab] = dict(J=x[0], b=x[1], Fc=x[2], delay=x[3])
-    for pat in ("T6S_*.csv", "T6F_*.csv"):
+    for pat in ("T6S_*_noload_*.csv", "T6F_*_noload_*.csv"):
         D = load(pat)
         q, w, uu = sim(D, x)
         um = D["cmd_kp"] * (D["cmd_pos"] - D["fb_pos"]) + D["cmd_kd"] * (D["cmd_vel"] - D["fb_vel"])

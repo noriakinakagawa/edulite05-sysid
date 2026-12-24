@@ -8,7 +8,7 @@ def get(p):
     return D,u,us,fs,ws,a
 r2=lambda y,e:1-np.var(e)/np.var(y)
 print('regression y = J a + b w + Fc tanh(w/.05) + c')
-for p in('T4_*A03*.csv','T4_*A06*.csv','T6F_*.csv','T6S_*.csv'):
+for p in('T4_*A03*.csv','T4_*A06*.csv','T6F_*_noload_*.csv','T6S_*_noload_*.csv'):
     D,u,us,fs,w,a=get(p);A=np.stack([a,w,np.tanh(w/.05),np.ones_like(a)],1)
     for n,y in(('u',us),('fb',fs)):
         c=np.linalg.lstsq(A,y,rcond=None)[0];print(p,n,'J=%.5f b=%.4f Fc=%.4f c=%+.4f'%tuple(c),'R2 %.3f'%r2(y,y-A@c))
@@ -32,7 +32,7 @@ def cur(z,u,w,sub=20):
     for k in range(len(u)):
         o[k]=x[0];x=P@x+G@np.array([h*(kp*ud[k]-KK*w[k])/L,h*Ki*ud[k]])
     return o
-Ds={p:get(p) for p in('T4_*A06*.csv','T4_*A03*.csv','T6S_*.csv','T6F_*.csv')}
+Ds={p:get(p) for p in('T4_*A06*.csv','T4_*A03*.csv','T6S_*_noload_*.csv','T6F_*_noload_*.csv')}
 D,u,us,fs,w,a=Ds['T4_*A06*.csv'];fb=D['fb_tau']
 best=min((least_squares(lambda z:cur(z*[1,100,1e-3],u,w)-fb,z0,bounds=([0,.001,0],[50,1000,3]),diff_step=1e-3) for z0 in([.1,.5,.3],[1,5,.3],[.1,20,.3])),key=lambda r:r.cost)
 z=best.x*[1,100,1e-3];print('current loop fit kp=%.3f V/A Ki=%.1f V/As d=%.2fms -> apparent inertia Kt Ke/Ki = %.5f'%(z[0],z[1],z[2]*1e3,KK/z[1]))

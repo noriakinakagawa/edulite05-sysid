@@ -68,6 +68,7 @@ class SimBus:
         self.stall = stall  # (time, duration): host freeze
         self.J, self.fc, self.b, self.fs = J, fc, b, fs
         self.t = self.pos = self.vel = self.trq = 0.0
+        self.busy = -1.0  # silent after a disable at speed, as the real motor
         self.cmd = (0, 0, 0, 0, 0)
         self.mode, self.q, self.par = 0, [], {}
         self.drop_after, self.runaway, self.log = drop_after, runaway, []
@@ -111,13 +112,19 @@ class SimBus:
         elif k == 3:
             self.mode = 2
         elif k == 4:
+            if self.mode == 2 and abs(self.vel) > 1:
+                self.busy = self.t + 0.05
             self.mode = 0
         elif k == 18:
             self.par[struct.unpack_from("<H", d)[0]] = d[4:]
         elif k == 17:
             i = struct.unpack_from("<H", d)[0]
             val = self.par.get(i, struct.pack("<f", 20.25) if i == 0x701C else bytes(4))
+            if i in (0x701B, 0x7019):
+                val = struct.pack("<f", self.vel if i == 0x701B else (self.pos + P) % (2 * P) - P)
             self.q.append((self.t + 4e-4, (17 << 24 | mid << 8 | HOST, d[:4] + val)))
+            return
+        if self.t < self.busy:
             return
         pw = (self.pos + P) % (2 * P) - P
         fb = struct.pack(">4H", enc(pw, -P, P), enc(self.vel, -V, V), enc(self.trq, -T, T), 280)

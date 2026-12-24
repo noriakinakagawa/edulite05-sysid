@@ -1,0 +1,16 @@
+test: "T5"
+description: "no-load speed"
+motor_id: 127
+rate_hz: 500
+args: {"kp": 0.0, "kd": 0.3, "tau": 0.0, "vmax": 27, "amp": 0.0, "velff": 0.0}
+limits: {"speed": 28, "torque": 3.0, "travel": null, "temp": 60}
+bus_v_start: 24.036100387573242
+result: "completed"
+stop_confirmed: true
+samples: 6000
+lost_replies: 0
+host_stalls_s_ms: []
+bus_v_end: 24.036100387573242
+notes: "LiPo6S,fixed,unloaded"
+firmware: "unreadable"
+load: "none"

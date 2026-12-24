@@ -11,10 +11,11 @@ import struct
 import sys
 import time
 
-from edulite import FAULTS, P, CanBus, Motor, SimBus, pack_cmd, parse_fb
+from edulite import FAULTS, HOST, P, CanBus, Motor, SimBus, pack_cmd, parse_fb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CAN_TIMEOUT_S = 0.1  # motor-side watchdog
+OFF_GRACE_S = 0.3  # the motor is silent for a while when disabled at speed
 MAX_STALL_S = 0.03  # longest tolerated host stall; the motor holds the last command meanwhile
 FIELDS = ("t motor_id cmd_pos cmd_vel cmd_kp cmd_kd cmd_tau fb_pos fb_vel fb_tau fb_temp "
           "ext_pos ext_tau bus_v bus_i rtt_ms seg").split()
@@ -88,6 +89,28 @@ def T6F(a):  # position sines 0.5-10 Hz
     return seq(parts)
 
 
+def T4C(a):  # coast-down: spin up, then drive off ("off") or zero-torque command ("zero")
+    parts = []
+    for i in range(2):
+        for s in (1, -1):
+            for kind in ("off", "zero"):
+                v = s * a.vmax
+                parts += [(f"spin{v:+g}", 1.5, lambda t, v=v: (0, v * min(1, t / 0.5), 0, a.kd, 0)),
+                          ("pre", 0.02, lambda t: (0, 0, 0, 0, 0)),
+                          (f"{kind}{v:+g}/{i}", 3.5, lambda t: (0, 0, 0, 0, 0)),
+                          ("rest", 0.3, lambda t: (0, 0, 0, 0.02, 0))]
+    return seq(parts)
+
+
+def T5(a):  # no-load speed: reference above the reachable speed, both directions
+    parts = []
+    for s in (1, -1):
+        v = s * a.vmax
+        parts += [(f"max{v:+g}", 4.0, lambda t, v=v: (0, v * min(1, t / 2), 0, a.kd, 0)),
+                  ("rest", 2.0, lambda t, v=v: (0, v * max(0, 1 - t / 1.5), 0, a.kd, 0))]
+    return seq(parts)
+
+
 # name: (function, description, defaults, limits: speed rad/s, torque Nm, travel rad (None = free rotation))
 TESTS = {
     "T0": (T0, "zero torque: delay (T1), noise", {}, (2, 0.5, 1)),
@@ -95,6 +118,8 @@ TESTS = {
     "T3L": (T3L, "low-speed friction, position ramps", dict(kp=20, kd=0.5), (4, 2.0, 2.5)),
     "T3": (T3, "steady-speed friction", dict(kd=0.3, vmax=15), (20, 2.5, None)),
     "T4": (T4, "torque chirp, inertia", dict(kp=2, kd=0.02, tau=0.6), (25, 2.5, 4)),
+    "T4C": (T4C, "coast-down, inertia from friction", dict(kd=0.3, vmax=10), (15, 2.5, None)),
+    "T5": (T5, "no-load speed", dict(kd=0.3, vmax=27), (28, 3.0, None)),
     "T6S": (T6S, "PD position steps", dict(kp=20, kd=0.5, amp=0.1), (15, 3.0, 0.5)),
     "T6F": (T6F, "PD position sines", dict(kp=20, kd=0.5, amp=0.1, velff=0), (15, 4.0, 1.0)),
 }
@@ -134,7 +159,7 @@ def run(bus, a, rate=500, out=None):
         p0 = s["pos"]
         x, prev, miss, k, dt = 0.0, p0, 0, 0, 1 / rate
         t0 = bus.now() + dt
-        skip, i, seg_x = 0.0, 0, 0.0
+        skip, i, seg_x, off, off_ok, off_t = 0.0, 0, 0.0, False, False, 0.0
         while True:
             late = bus.now() - (t0 + k * dt)
             if late > dt / 2:  # stalled: skip the lost cycles, never burst to catch up
@@ -149,6 +174,12 @@ def run(bus, a, rate=500, out=None):
             if i >= len(segs):
                 break
             ts, te, name, f = segs[i]
+            if off and not name.startswith("off"):
+                if m.enable() is None:
+                    raise Abort("no reply to re-enable")
+                off = False
+            if name.startswith("off") and not off:
+                off, off_ok, off_t = True, False, t
             dpos, vel, kp, kd, tau = f(t - ts)
             pred = kp * (dpos - x) + kd * (vel - s["vel"]) + tau
             if abs(pred) > tlim * 1.1:  # the motor itself clips at tlim (0x700B)
@@ -162,16 +193,30 @@ def run(bus, a, rate=500, out=None):
             while bus.recv(bus.now() + 2e-5) is not None:  # drop stale replies
                 pass
             ts_send = bus.now()
-            bus.send(*pack_cmd(a.id, tgt if kp else 0.0, vel, kp, kd, tau))
+            idx = None
+            if off and not off_ok:  # repeat the stop frame until reset mode is confirmed
+                bus.send(4 << 24 | HOST << 8 | a.id, bytes(8))
+            elif off:  # then alternate speed and position reads
+                idx = 0x701B if k % 2 else 0x7019
+                bus.send(17 << 24 | HOST << 8 | a.id, struct.pack("<HHI", idx, 0, 0))
+            else:
+                bus.send(*pack_cmd(a.id, tgt if kp else 0.0, vel, kp, kd, tau))
             end = ts_send + dt - 4e-4
             while (r := bus.recv(end)) is not None:
-                if r[0] is not None and r[0] >> 24 == 2 and r[0] >> 8 & 0xFF == a.id:
+                if idx and r[0] is not None and r[0] >> 24 == 17 and struct.unpack_from("<H", r[1])[0] == idx:
+                    val = struct.unpack_from("<f", r[1], 4)[0]
+                    from_motor = (bus.now(), {**s, ("vel" if idx == 0x701B else "pos"): val, "tau": 0.0})
+                    break
+                if not idx and r[0] is not None and r[0] >> 24 == 2 and r[0] >> 8 & 0xFF == a.id:
                     from_motor = (bus.now(), parse_fb(*r))
                     break
             k += 1
             if from_motor is None:
                 miss += 1
-                if miss >= 5:
+                if off and not off_ok:
+                    if t - off_t > OFF_GRACE_S:
+                        raise Abort("disable not confirmed")
+                elif miss >= 5:
                     raise Abort("5 consecutive replies missing")
                 rows.append([ts_send - t0, a.id, p0 + dpos if kp else "", vel, kp, kd, tau, "", "", "", "",
                              "", "", bus_v, "", "", name])
@@ -184,7 +229,9 @@ def run(bus, a, rate=500, out=None):
                          s["temp"], "", "", bus_v, "", (from_motor[0] - ts_send) * 1e3, name])
             if s["fault"]:
                 raise Abort("fault: " + ",".join(n for b, n in FAULTS.items() if s["fault"] >> b & 1))
-            if s["mode"] != 2:
+            if off and s["mode"] == 0:
+                off_ok = True
+            elif s["mode"] != 2:
                 raise Abort(f"left run mode ({s['mode']})")
             if abs(s["vel"]) > vlim:
                 raise Abort(f"speed {s['vel']:.1f} rad/s")

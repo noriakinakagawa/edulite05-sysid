@@ -1,0 +1,16 @@
+test: "T6F"
+description: "PD position sines"
+motor_id: 127
+rate_hz: 500
+args: {"kp": 6.25, "kd": 0.15, "tau": 0.0, "vmax": 0.0, "amp": 0.1, "velff": 0}
+limits: {"speed": 15, "torque": 4.0, "travel": 1.0, "temp": 60}
+bus_v_start: 24.036100387573242
+result: "completed"
+stop_confirmed: true
+samples: 10999
+lost_replies: 0
+host_stalls_s_ms: [[13.21, 1.14]]
+bus_v_end: 24.036100387573242
+notes: "LiPo6S,fixed,unloaded"
+firmware: "unreadable"
+load: "none"
