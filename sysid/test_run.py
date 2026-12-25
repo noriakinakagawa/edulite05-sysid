@@ -10,6 +10,20 @@ def go(test, bus=None, *extra):
     return bus, meta, rows
 
 
+class BadSpeed(SimBus):
+    """The first n drive-off speed reads return garbage, as seen on the real motor (276.8 rad/s)."""
+    def __init__(self, n):
+        super().__init__()
+        self.n = n
+
+    def recv(self, deadline):
+        f = super().recv(deadline)
+        if f and self.n and f[0] >> 24 == 17 and f[1][:2] == b"\x1b\x70":
+            self.n -= 1
+            f = (f[0], f[1][:4] + struct.pack("<f", 276.8))
+        return f
+
+
 class T(unittest.TestCase):
     def test_encoding(self):
         cid, d = pack_cmd(127, 0, 0, 20, 0.5, 1.0)
@@ -38,6 +52,12 @@ class T(unittest.TestCase):
         self.assertTrue(all(y[0] - x[0] > 0.0015 for x, y in zip(rows, rows[1:])))
         b, m, _ = go("T3L", SimBus(stall=(1.0, 0.05)))
         self.assertIn("stalled", m["result"]); self.assertEqual(b.mode, 0)
+
+    def test_bad_speed_reads_when_off(self):
+        for n, word in ((1, "completed"), (3, "Abort: speed")):
+            b, m, rows = go("T4C", BadSpeed(n))
+            self.assertIn(word, m["result"]); self.assertEqual(b.mode, 0); self.assertEqual(len(m["discarded_speed_reads"]), min(n, 2))
+        self.assertTrue(all(abs(r[8]) < 15 for r in rows[:-1] if r[8] != ""))
 
     def test_temperature_abort(self):
         _, m, _ = go("T0", None, "--maxtemp", "20")

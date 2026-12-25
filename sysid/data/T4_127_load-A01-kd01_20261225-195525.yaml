@@ -1,0 +1,16 @@
+test: "T4"
+description: "torque chirp, inertia"
+motor_id: 127
+rate_hz: 500
+args: {"kp": 2, "kd": 0.1, "tau": 0.1, "vmax": 0.0, "amp": 0.0, "velff": 0.0}
+limits: {"speed": 15.0, "torque": 2.5, "travel": 1.0, "temp": 60}
+bus_v_start: 24.071189880371094
+result: "completed"
+stop_confirmed: true
+samples: 20000
+lost_replies: 0
+host_stalls_s_ms: []
+bus_v_end: 24.071189880371094
+notes: ""
+firmware: ""
+load: "jig frame ~82g + 4x205g cylinders + 2x50g bolts at r=100mm, J_load~0.0096 (nominal)"

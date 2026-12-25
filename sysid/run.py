@@ -16,6 +16,7 @@ from edulite import FAULTS, HOST, P, CanBus, Motor, SimBus, pack_cmd, parse_fb
 HERE = os.path.dirname(os.path.abspath(__file__))
 CAN_TIMEOUT_S = 0.1  # motor-side watchdog
 OFF_GRACE_S = 0.3  # the motor is silent for a while when disabled at speed
+OFF_BAD_READS = 3  # drive off: consecutive over-limit speed reads needed to abort (the first one can be garbage)
 MAX_STALL_S = 0.03  # longest tolerated host stall; the motor holds the last command meanwhile
 FIELDS = ("t motor_id cmd_pos cmd_vel cmd_kp cmd_kd cmd_tau fb_pos fb_vel fb_tau fb_temp "
           "ext_pos ext_tau bus_v bus_i rtt_ms seg").split()
@@ -134,7 +135,7 @@ def run(bus, a, rate=500, out=None):
     total, segs = fn(a)
     vlim, tlim, xlim = a.vlim, a.tlim, a.xlim
     m = Motor(bus, a.id)
-    rows, reason, stopflag, stalls = [], "completed", [], []
+    rows, reason, stopflag, stalls, bad, nbad = [], "completed", [], [], [], 0
     old = {s: signal.signal(s, lambda *_: stopflag.append(1)) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
     meta = dict(test=a.test, description=desc, motor_id=a.id, rate_hz=rate, args={k: getattr(a, k) for k in
                 ("kp", "kd", "tau", "vmax", "amp", "velff")}, limits=dict(speed=vlim, torque=tlim, travel=xlim, temp=a.maxtemp))
@@ -205,6 +206,11 @@ def run(bus, a, rate=500, out=None):
             while (r := bus.recv(end)) is not None:
                 if idx and r[0] is not None and r[0] >> 24 == 17 and struct.unpack_from("<H", r[1])[0] == idx:
                     val = struct.unpack_from("<f", r[1], 4)[0]
+                    if idx == 0x701B:
+                        nbad = nbad + 1 if not abs(val) <= vlim else 0
+                        if 0 < nbad < OFF_BAD_READS:  # recorded as missing
+                            bad.append((round(ts_send - t0, 4), round(val, 2)))
+                            break
                     from_motor = (bus.now(), {**s, ("vel" if idx == 0x701B else "pos"): val, "tau": 0.0})
                     break
                 if not idx and r[0] is not None and r[0] >> 24 == 2 and r[0] >> 8 & 0xFF == a.id:
@@ -256,7 +262,8 @@ def run(bus, a, rate=500, out=None):
         gc.enable()
         for sg, h in old.items():
             signal.signal(sg, h)
-    meta.update(result=reason, stop_confirmed=stopped, samples=len(rows), lost_replies=sum(r[7] == "" for r in rows), host_stalls_s_ms=stalls)
+    meta.update(result=reason, stop_confirmed=stopped, samples=len(rows), lost_replies=sum(r[7] == "" for r in rows), host_stalls_s_ms=stalls,
+                discarded_speed_reads=bad)
     if stopped:
         try:
             meta["bus_v_end"] = m.read(0x701C)

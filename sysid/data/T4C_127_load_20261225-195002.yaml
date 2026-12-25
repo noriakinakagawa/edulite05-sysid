@@ -1,0 +1,16 @@
+test: "T4C"
+description: "coast-down, inertia from friction"
+motor_id: 127
+rate_hz: 500
+args: {"kp": 0.0, "kd": 0.3, "tau": 0.0, "vmax": 10, "amp": 0.0, "velff": 0.0}
+limits: {"speed": 13.0, "torque": 1.0, "travel": null, "temp": 60}
+bus_v_start: 24.071189880371094
+result: "completed"
+stop_confirmed: true
+samples: 21258
+lost_replies: 20
+host_stalls_s_ms: [[1.522, 1.17], [1.526, 1.16], [1.53, 1.15], [1.534, 1.16], [1.538, 1.16], [5.022, 1.08], [12.162, 1.21], [12.166, 1.2], [12.17, 1.2], [12.174, 1.26], [12.178, 1.21], [15.662, 1.05], [22.802, 1.26], [22.806, 1.24], [22.81, 1.23], [22.814, 1.23], [22.818, 1.22], [33.442, 1.24], [33.446, 1.24], [33.45, 1.25], [33.454, 1.24], [33.458, 1.24]]
+bus_v_end: 24.071189880371094
+notes: ""
+firmware: ""
+load: "jig frame ~82g + 4x205g cylinders + 2x50g bolts at r=100mm, J_load~0.0096 (nominal)"

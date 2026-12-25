@@ -1,0 +1,47 @@
+{
+ "PD, armature 0.0076": {
+  "params": null,
+  "error": {
+   "steps noload": 0.029,
+   "steps load": 0.141,
+   "sines noload*": 0.047,
+   "sines load*": 0.127,
+   "chirp0.1 load*": 0.524,
+   "chirp0.3 load*": 0.363,
+   "aborted chirp*": 0.964,
+   "chirp0.6 noload*": 0.155
+  }
+ },
+ "PD, armature fitted": {
+  "params": [
+   0.01094
+  ],
+  "error": {
+   "steps noload": 0.046,
+   "steps load": 0.126,
+   "sines noload*": 0.104,
+   "sines load*": 0.126,
+   "chirp0.1 load*": 0.596,
+   "chirp0.3 load*": 0.453,
+   "aborted chirp*": 0.985,
+   "chirp0.6 noload*": 0.295
+  }
+ },
+ "lag": {
+  "params": [
+   0.01936,
+   0.00411,
+   0.72264
+  ],
+  "error": {
+   "steps noload": 0.028,
+   "steps load": 0.041,
+   "sines noload*": 0.061,
+   "sines load*": 0.078,
+   "chirp0.1 load*": 0.666,
+   "chirp0.3 load*": 0.45,
+   "aborted chirp*": 1.053,
+   "chirp0.6 noload*": 0.222
+  }
+ }
+}
