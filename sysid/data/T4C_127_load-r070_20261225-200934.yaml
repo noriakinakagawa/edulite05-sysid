@@ -1,0 +1,16 @@
+test: "T4C"
+description: "coast-down, inertia from friction"
+motor_id: 127
+rate_hz: 500
+args: {"kp": 0.0, "kd": 0.3, "tau": 0.0, "vmax": 10, "amp": 0.0, "velff": 0.0}
+limits: {"speed": 13.0, "torque": 1.0, "travel": null, "temp": 60}
+bus_v_start: 24.071189880371094
+result: "Abort: speed 276.8 rad/s"
+stop_confirmed: true
+samples: 766
+lost_replies: 4
+host_stalls_s_ms: [[1.524, 1.17], [1.528, 1.16], [1.532, 1.15], [1.536, 1.16]]
+bus_v_end: 24.071189880371094
+notes: ""
+firmware: ""
+load: "jig frame ~82g + 4x205g cylinders + 2x50g bolts, cylinder gap 109.2mm outer 173.1mm (r=70.6mm, D=31.95mm)"

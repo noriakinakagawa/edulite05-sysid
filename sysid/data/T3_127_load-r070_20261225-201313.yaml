@@ -1,0 +1,17 @@
+test: "T3"
+description: "steady-speed friction"
+motor_id: 127
+rate_hz: 500
+args: {"kp": 0.0, "kd": 0.3, "tau": 0.0, "vmax": 10.0, "amp": 0.0, "velff": 0.0}
+limits: {"speed": 13.0, "torque": 1.5, "travel": null, "temp": 60}
+bus_v_start: 24.036100387573242
+result: "completed"
+stop_confirmed: true
+samples: 53999
+lost_replies: 0
+host_stalls_s_ms: [[92.808, 1.33]]
+discarded_speed_reads: []
+bus_v_end: 24.071189880371094
+notes: ""
+firmware: ""
+load: "jig frame ~82g + 4x205g cylinders + 2x50g bolts, cylinder gap 109.2mm outer 173.1mm (r=70.6mm, D=31.95mm)"
